@@ -124,10 +124,14 @@ Simple binary classification models were trained to predict whether a crash was 
 
 ## Key Findings
 
-- Finding 1
-- Finding 2
-- Finding 3
-- Finding 4
+- Crash severity is influenced by multiple interacting factors, rather than a single dominant cause.
+- Higher speed limit roads were associated with a greater likelihood of fatal and serious crashes.
+- Rural roads generally exhibited higher crash severity than urban roads.
+- Poor lighting conditions (night, limited street lighting) increased the risk of severe crashes.
+- Adverse weather and road surface conditions contributed to increased crash severity, although their effect was smaller than speed and road environment.
+- The types of road users involved (pedestrians, motorcycles, etc.) were important predictors of severe outcomes.
+- Random Forest outperformed Logistic Regression, demonstrating that non-linear relationships were present within the data.
+- Feature importance analysis identified variables such as speed limit, road characteristics, lighting, weather, and vehicle involvement as the strongest predictors of severe crashes.
 
 ---
 
