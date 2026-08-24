@@ -1,136 +1,92 @@
-# NZ Road Crash Data Analysis
-
-This project examines the dataset from the Crash Analysis System (CAS) and aims to anwser the following question: What factors are associated with severe road crashes in New Zealand, and how can this information support road safety decision-making?
-
----
+# NZ Road Crash Analysis
 
 ## Overview
 
-This project investigates patterns in New Zealand road crashes using public CAS data. The analysis focuses on crash severity, geography, road environment, weather, lighting, road-user involvement, and predictive modelling.
+An analysis of 913,458 New Zealand road crash records (2000–2025) from the Waka Kotahi Crash Analysis System, asking **what factors are associated with severe road crashes, and how that can support road safety decision-making.**
 
-The intended audience is transport analysts, road safety teams, local government decision-makers, and policy analysts interested in evidence-based road safety interventions.
+The project covers cleaning the raw CAS extract, exploring severity patterns across road environment and road-user factors, and training binary classifiers to predict whether a crash is severe (fatal or serious).
 
----
-
-## Problem
-
-Road safety agencies need to understand where and why severe crashes occur so that resources can be targeted effectively. This project analyses crash patterns to identify conditions and road-user groups associated with serious and fatal crashes.
+**Data source:** [NZTA / Waka Kotahi Crash Analysis System open data](https://opendata-nzta.opendata.arcgis.com/datasets/NZTA::crash-analysis-system-cas-data-1/explore)
 
 ---
-
-## Objectives
-
-- Clean and prepare the CAS road crash dataset for analysis.
-- Identify geographic, environmental, and road-user factors associated with severe crashes.
-- Compare crash severity patterns across regions, urban/rural areas, speed limits, weather, and lighting conditions.
-- Build simple classification models to explore which factors best predict severe crashes.
-- Communicate findings through visualisations, summary insights, and recommendations.
-
----
-
-## Dataset
-
-**Source**
-
-- New Zealand Transport Agency / Waka Kotahi Crash Analysis System open data.
-- https://opendata-nzta.opendata.arcgis.com/datasets/NZTA::crash-analysis-system-cas-data-1/explore?location=-6.014562%2C0.000000%2C2.00
-- Place the downloaded file in `data/raw/` before running the project.
-
-**Time Period**
-
-- 2000–2025
-
-**Records**
-
-- 910,524 crash records
-
-**Variables**
-
-- Crash severity
-- Year
-- Region and territorial authority
-- Urban/rural classification
-- Speed limit
-- Road surface and road character
-- Weather and lighting conditions
-- Vehicle and road-user involvement
-- Injury counts
-- NZTM coordinates
-
-
-**Notes**
-
-- Raw data is not modified directly.
-- Cleaned and analysis-ready datasets are saved in `data/processed/`.
-- Severe crashes are defined as fatal or serious crashes.
-
-
----
-
-## Project Workflow
-
-```text
-Acquire data
-      ↓
-Assess data quality
-      ↓
-Clean data
-      ↓
-Exploratory analysis
-      ↓
-Geographic and environmental analysis
-      ↓
-Road-user analysis
-      ↓
-Predictive modelling
-      ↓
-Findings and recommendations
-```
-
----
-
-## Methodology
-
-### 1. Data Acquisition
-
-The raw Crash Analysis System dataset was downloaded from the Waka Kotahi open data portal and stored locally in `data/raw`
-
----
-
-### 2. Data Quality Assessment
-
-The dataset was assessed for missing values, duplicate record, inconsistent data types, unusual values and variables that required further intepretation or feature engineeering before analysis.
-
----
-
-### 3. Data Cleaning
-
-Cleaning included selecting core analytical variables, backfilling missing regions where possible using territorial authority mappings, converting road user counts into binary involvement indicators and preparing a modelling dataset.
-
----
-
-### 4. Exploratory Analysis
-
-EDA examined crash severity distribution, numerical correlations, regional patterns, road environment variables, weather, lighting, and road-user involvement.
-
----
-
-### 5. Statistical Analysis / Machine Learning
-
-Simple binary classification models were trained to predict whether a crash was severe. Severe crashes were defined as fatal or serious crashes. Model performance was evaluated using metrics appropriate for class imbalance, including precision, recall, F1-score, and ROC AUC.
-
----
-
 
 ## Key Findings
 
-- Crash severity is influenced by multiple interacting factors, rather than a single dominant cause.
-- Higher speed limit roads were associated with a greater likelihood of fatal and serious crashes.
-- Rural roads generally exhibited higher crash severity than urban roads.
-- Poor lighting conditions (night, limited street lighting) increased the risk of severe crashes.
-- Adverse weather and road surface conditions contributed to increased crash severity, although their effect was smaller than speed and road environment.
-- The types of road users involved (pedestrians, motorcycles, etc.) were important predictors of severe outcomes.
-- Random Forest outperformed Logistic Regression, demonstrating that non-linear relationships were present within the data.
-- Feature importance analysis identified variables such as speed limit, road characteristics, lighting, weather, and vehicle involvement as the strongest predictors of severe crashes.
+- **Who is involved matters more than the conditions.** Crashes involving a motorcycle are severe 31.93% of the time and those involving a pedestrian 26.19%, against a 6.65% baseline across all crashes — roughly 4.8x and 3.9x. Every vehicle-occupant category sits at or below the baseline.
+- **Speed compounds that risk rather than adding to it.** The fatal rate rises ~7x from 30 to 100 km/h across all crashes (0.31% → 2.19%), but ~13x for pedestrian-involved crashes (1.48% → 19.74%) — close to one in five pedestrian crashes at 100 km/h is fatal.
+- **Adverse weather does not increase crash severity.** Heavy rain (0.95% fatal) is indistinguishable from fine weather (0.94%), and light rain (0.81%) and snow (0.82%) are slightly *lower*. Only mist/fog is elevated (1.44%). The likely explanation is behavioural — drivers compensate in visibly bad conditions.
+- **A confound was found and corrected mid-analysis.** An earlier version reported that twilight crashes were ~3x more severe without streetlighting. Separating out rows where streetlight status was never recorded showed the real effect is ~1.3x (0.50% vs 0.39%). The unrecorded rows are 81% open-road at ~90 km/h — streetlight status mostly isn't recorded on rural roads because there's no lighting infrastructure — so that group was measuring rurality, not darkness.
+- **`urban` turned out to be a relabelling of `speedLimit`.** Every speed limit ≤70 km/h is classed Urban and every ≥80 km/h Open, with zero overlap (NZTA's own definition). The "open roads are more severe" and "higher speeds are more fatal" results are therefore the same finding, and `urban` was dropped from the model to avoid feeding in duplicate information.
+
+## Model Results
+
+Binary classification of severe (fatal/serious) vs non-severe crashes, on a ~14:1 imbalanced target (6.63% severe) handled with `class_weight="balanced"`.
+
+| Metric | Logistic Regression | Random Forest |
+|---|---:|---:|
+| Recall | **0.707** | 0.614 |
+| Precision | 0.154 | 0.154 |
+| F1 | **0.254** | 0.247 |
+| ROC AUC | **0.777** | 0.732 |
+| Balanced accuracy | **0.716** | 0.688 |
+| Accuracy | 0.724 | **0.752** |
+
+**Logistic Regression was selected** despite Random Forest's higher raw accuracy. With only 6.63% of crashes severe, a model predicting "not severe" every time would score ~93% accuracy while being useless — Random Forest's accuracy edge comes from leaning toward the majority class. Recall is the metric that matters for severity screening, and Logistic Regression identifies 70.7% of severe crashes vs 61.4%, while also winning on F1, AUC and balanced accuracy. 5-fold cross-validation confirms the gap is real, not a lucky split (recall 0.715 ± 0.003 vs 0.624 ± 0.003).
+
+Both models independently rank the same top features — speed limit, pedestrian, motorcycle and bicycle involvement — which also matches the effect-size ranking from the exploratory analysis.
+
+**Honest limitation:** precision is 0.154, so ~5 of every 6 crashes flagged as severe are not. This is useful for identifying risk factors and for recall-oriented screening, but not for judging individual crashes. The ceiling is a feature limitation rather than a modelling one — the dataset has no impact speed, collision angle, restraint use, or driver factors.
 
 ---
+
+## Tech Stack & Techniques
+
+Python · pandas · scikit-learn (Logistic Regression, Random Forest, `StandardScaler` pipeline, `StratifiedKFold` cross-validation) · matplotlib · seaborn · scipy (chi-square, Cramér's V effect size)
+
+Class imbalance handling · confound identification and control · effect-size ranking over raw significance testing (at n≈910k, p-values alone are uninformative)
+
+---
+
+## Repository Structure
+
+```
+nz-road-crash-analysis/
+├── README.md
+├── notebooks/
+│   ├── 01_data_cleaning.ipynb          # raw CAS extract → analysis-ready dataset
+│   ├── 02_exploratory_analysis.ipynb   # severity distribution, trends, first look at factors
+│   ├── 03_analysis.ipynb               # the 5 research questions and conclusions
+│   └── 04_modelling.ipynb              # severe-crash classification and model selection
+└── data/
+    ├── Crash_Analysis_System_data.csv  # raw download (not in repo)
+    └── crash_analysis_clean.csv        # generated by notebook 01
+```
+
+**Read in order** — each notebook depends on the one before it. `03_analysis.ipynb` is where the research questions are answered; `04_modelling.ipynb` has the model comparison.
+
+## Setup & How to Run
+
+```bash
+pip install pandas numpy scikit-learn matplotlib seaborn scipy jupyter
+```
+
+Download the CAS dataset from the link above, place it in `data/` as `Crash_Analysis_System_data.csv`, then run the notebooks in order from within the `notebooks/` folder. Notebook 01 generates `crash_analysis_clean.csv`, which the other three read.
+
+The raw file is not included in this repository due to size.
+
+---
+
+## Method Notes
+
+- **Severe** means a fatal or serious crash, as classified by CAS.
+- Comparisons use **rates rather than raw counts** throughout — raw counts mostly reflect traffic exposure rather than risk (Auckland alone accounts for about a third of all crashes).
+- `"Null"` and `"Unknown"` values are treated as non-answers and excluded from rate comparisons, rather than plotted as if they were real categories.
+- 2026-dated rows are excluded as a partial year.
+- Findings are **associational, not causal.** Most comparisons are bivariate, so a factor can appear important because it travels with another one — two such cases were found and are documented above.
+
+## Future Improvements
+
+- Threshold tuning against an explicit cost ratio for false negatives vs false positives.
+- Gradient boosting as a third model family.
+- Normalising by vehicle-kilometres travelled, to convert crash-conditional rates into exposure-adjusted risk.
+- Richer crash-level features (impact speed, restraint use) if obtainable, which is the main constraint on model precision.
