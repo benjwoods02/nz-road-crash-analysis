@@ -2,21 +2,25 @@
 
 ## Overview
 
-An analysis of 913,458 New Zealand road crash records (2000–2025) from the Waka Kotahi Crash Analysis System, asking **what factors are associated with severe road crashes, and how that can support road safety decision-making.**
+An analysis of 913,458 New Zealand road crash records (2000-2025) from the Waka Kotahi Crash Analysis System, asking what factors are associated with severe road crashes, and how that can support road safety decision-making.
 
 The project covers cleaning the raw CAS extract, exploring severity patterns across road environment and road-user factors, and training binary classifiers to predict whether a crash is severe (fatal or serious).
 
-**Data source:** [NZTA / Waka Kotahi Crash Analysis System open data](https://opendata-nzta.opendata.arcgis.com/datasets/NZTA::crash-analysis-system-cas-data-1/explore)
+Data source: [NZTA / Waka Kotahi Crash Analysis System open data](https://opendata-nzta.opendata.arcgis.com/datasets/NZTA::crash-analysis-system-cas-data-1/explore)
+
+### Full analysis: [03_analysis.ipynb](notebooks/03_analysis.ipynb)
+
+All four notebooks are listed [here](#notebooks).
 
 ---
 
 ## Key Findings
 
-- **Who is involved matters more than the conditions.** Crashes involving a motorcycle are severe 31.93% of the time and those involving a pedestrian 26.19%, against a 6.65% baseline across all crashes — roughly 4.8x and 3.9x. Every vehicle-occupant category sits at or below the baseline.
-- **Speed compounds that risk rather than adding to it.** The fatal rate rises ~7x from 30 to 100 km/h across all crashes (0.31% → 2.19%), but ~13x for pedestrian-involved crashes (1.48% → 19.74%) — close to one in five pedestrian crashes at 100 km/h is fatal.
-- **Adverse weather does not increase crash severity.** Heavy rain (0.95% fatal) is indistinguishable from fine weather (0.94%), and light rain (0.81%) and snow (0.82%) are slightly *lower*. Only mist/fog is elevated (1.44%). The likely explanation is behavioural — drivers compensate in visibly bad conditions.
-- **A confound was found and corrected mid-analysis.** An earlier version reported that twilight crashes were ~3x more severe without streetlighting. Separating out rows where streetlight status was never recorded showed the real effect is ~1.3x (0.50% vs 0.39%). The unrecorded rows are 81% open-road at ~90 km/h — streetlight status mostly isn't recorded on rural roads because there's no lighting infrastructure — so that group was measuring rurality, not darkness.
-- **`urban` turned out to be a relabelling of `speedLimit`.** Every speed limit ≤70 km/h is classed Urban and every ≥80 km/h Open, with zero overlap (NZTA's own definition). The "open roads are more severe" and "higher speeds are more fatal" results are therefore the same finding, and `urban` was dropped from the model to avoid feeding in duplicate information.
+- Who is involved matters more than the conditions. Crashes involving a motorcycle are severe 31.93% of the time and those involving a pedestrian 26.19%, against a 6.65% baseline across all crashes - roughly 4.8x and 3.9x. Every vehicle-occupant category sits at or below the baseline.
+- Speed compounds that risk rather than adding to it. The fatal rate rises ~7x from 30 to 100 km/h across all crashes (0.31% → 2.19%), but ~13x for pedestrian-involved crashes (1.48% → 19.74%) - close to one in five pedestrian crashes at 100 km/h is fatal.
+- Adverse weather does not increase crash severity. Heavy rain (0.95% fatal) is indistinguishable from fine weather (0.94%), and light rain (0.81%) and snow (0.82%) are slightly lower. Only mist/fog is elevated (1.44%). The likely explanation is behavioural - drivers compensate in visibly bad conditions.
+- A confound was found and corrected mid-analysis. An earlier version reported that twilight crashes were ~3x more severe without streetlighting. Separating out rows where streetlight status was never recorded showed the real effect is ~1.3x (0.50% vs 0.39%). The unrecorded rows are 81% open-road at ~90 km/h - streetlight status mostly isn't recorded on rural roads because there's no lighting infrastructure - so that group was measuring rurality, not darkness.
+- `urban` turned out to be a relabelling of `speedLimit`. Every speed limit ≤70 km/h is classed Urban and every ≥80 km/h Open, with zero overlap (NZTA's own definition). The "open roads are more severe" and "higher speeds are more fatal" results are therefore the same finding, and `urban` was dropped from the model to avoid feeding in duplicate information.
 
 ## Model Results
 
@@ -24,18 +28,18 @@ Binary classification of severe (fatal/serious) vs non-severe crashes, on a ~14:
 
 | Metric | Logistic Regression | Random Forest |
 |---|---:|---:|
-| Recall | **0.707** | 0.614 |
+| Recall | 0.707 | 0.614 |
 | Precision | 0.154 | 0.154 |
-| F1 | **0.254** | 0.247 |
-| ROC AUC | **0.777** | 0.732 |
-| Balanced accuracy | **0.716** | 0.688 |
-| Accuracy | 0.724 | **0.752** |
+| F1 | 0.254 | 0.247 |
+| ROC AUC | 0.777 | 0.732 |
+| Balanced accuracy | 0.716 | 0.688 |
+| Accuracy | 0.724 | 0.752 |
 
-**Logistic Regression was selected** despite Random Forest's higher raw accuracy. With only 6.63% of crashes severe, a model predicting "not severe" every time would score ~93% accuracy while being useless — Random Forest's accuracy edge comes from leaning toward the majority class. Recall is the metric that matters for severity screening, and Logistic Regression identifies 70.7% of severe crashes vs 61.4%, while also winning on F1, AUC and balanced accuracy. 5-fold cross-validation confirms the gap is real, not a lucky split (recall 0.715 ± 0.003 vs 0.624 ± 0.003).
+Logistic Regression was selected despite Random Forest's higher raw accuracy. With only 6.63% of crashes severe, a model predicting "not severe" every time would score ~93% accuracy while being useless - Random Forest's accuracy edge comes from leaning toward the majority class. Recall is the metric that matters for severity screening, and Logistic Regression identifies 70.7% of severe crashes vs 61.4%, while also winning on F1, AUC and balanced accuracy. 5-fold cross-validation confirms the gap is real, not a lucky split (recall 0.715 ± 0.003 vs 0.624 ± 0.003).
 
-Both models independently rank the same top features — speed limit, pedestrian, motorcycle and bicycle involvement — which also matches the effect-size ranking from the exploratory analysis.
+Both models independently rank the same top features - speed limit, pedestrian, motorcycle and bicycle involvement - which also matches the effect-size ranking from the exploratory analysis.
 
-**Honest limitation:** precision is 0.154, so ~5 of every 6 crashes flagged as severe are not. This is useful for identifying risk factors and for recall-oriented screening, but not for judging individual crashes. The ceiling is a feature limitation rather than a modelling one — the dataset has no impact speed, collision angle, restraint use, or driver factors.
+Honest limitation: precision is 0.154, so ~5 of every 6 crashes flagged as severe are not. This is useful for identifying risk factors and for recall-oriented screening, but not for judging individual crashes. The ceiling is a feature limitation rather than a modelling one - the dataset has no impact speed, collision angle, restraint use, or driver factors.
 
 ---
 
@@ -62,7 +66,18 @@ nz-road-crash-analysis/
     └── crash_analysis_clean.csv        # generated by notebook 01
 ```
 
-**Read in order** — each notebook depends on the one before it. `03_analysis.ipynb` is where the research questions are answered; `04_modelling.ipynb` has the model comparison.
+### Notebooks
+
+Read in order - each notebook depends on the one before it.
+
+| # | Notebook | What it covers |
+|---|---|---|
+| 1 | [01_data_cleaning.ipynb](notebooks/01_data_cleaning.ipynb) | Raw CAS extract to analysis-ready dataset: missing value investigation, region backfill, invalid speed limit correction |
+| 2 | [02_exploratory_analysis.ipynb](notebooks/02_exploratory_analysis.ipynb) | Severity distribution, trends over time, first look at road environment factors, spatial view of fatal crashes |
+| 3 | [03_analysis.ipynb](notebooks/03_analysis.ipynb) | The five research questions, effect-size ranking, and the overall conclusion |
+| 4 | [04_modelling.ipynb](notebooks/04_modelling.ipynb) | Severe-crash classification, cross-validation, and model selection |
+
+Start with [03_analysis.ipynb](notebooks/03_analysis.ipynb) if you only read one - that is where the research questions are answered.
 
 ## Setup & How to Run
 
@@ -78,11 +93,11 @@ The raw file is not included in this repository due to size.
 
 ## Method Notes
 
-- **Severe** means a fatal or serious crash, as classified by CAS.
-- Comparisons use **rates rather than raw counts** throughout — raw counts mostly reflect traffic exposure rather than risk (Auckland alone accounts for about a third of all crashes).
+- Severe means a fatal or serious crash, as classified by CAS.
+- Comparisons use rates rather than raw counts throughout - raw counts mostly reflect traffic exposure rather than risk (Auckland alone accounts for about a third of all crashes).
 - `"Null"` and `"Unknown"` values are treated as non-answers and excluded from rate comparisons, rather than plotted as if they were real categories.
 - 2026-dated rows are excluded as a partial year.
-- Findings are **associational, not causal.** Most comparisons are bivariate, so a factor can appear important because it travels with another one — two such cases were found and are documented above.
+- Findings are associational, not causal. Most comparisons are bivariate, so a factor can appear important because it travels with another one - two such cases were found and are documented above.
 
 ## Future Improvements
 
